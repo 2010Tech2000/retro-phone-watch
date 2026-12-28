@@ -35,6 +35,18 @@ class AIValidationTests(unittest.TestCase):
         with patch('ai_review.infer',return_value=({'reviews':[record]},1,{})):
             self.assertEqual(ai_review.review([{'id':'1'}])[0],[record])
 
+    def test_numeric_price_guard_uses_actual_comparables(self):
+        candidate = {'id':'1', 'price':30, 'comparable_asks':[
+            {'price':10}, {'price':15}, {'price':20}]}
+        record = {'id':'1','decision':'collection','score':95,
+                  'reason':'Incorrectly claims discount','risks':[]}
+        with patch('ai_review.infer',return_value=({'reviews':[record]},1,{})) as inference:
+            result = ai_review.review([candidate])[0][0]
+        self.assertEqual(inference.call_args.args[1][0]['median_ask'],15)
+        self.assertEqual(result['decision'],'pass')
+        self.assertEqual(result['score'],0)
+        self.assertIn('exceeds',result['reason'])
+
     def test_model_cannot_override_repair_budget(self):
         candidate={'id':'1','title':'Siemens SX1','price':8,'url':'https://www.vinted.lt/items/1','details':'Siemens SX1'}
         choice=[{'id':'1','model_query':''}]

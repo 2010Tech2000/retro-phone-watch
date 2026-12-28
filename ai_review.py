@@ -1,6 +1,7 @@
 """Actual language-model review through a local llama.cpp server."""
 import json
 import time
+from statistics import median
 from urllib.request import Request, urlopen
 
 SYSTEM = '''You select genuinely worthwhile listings for a retro-phone collector.
@@ -77,7 +78,16 @@ def shortlist(items, limit=8):
     return candidates,elapsed,usage
 
 def review(items):
+    # Derive arithmetic from fetched data, rather than asking the LLM to do it.
+    items = [dict(i) for i in items]
+    for item in items:
+        prices = [c.get('price') for c in item.get('comparable_asks', [])
+                  if isinstance(c.get('price'), (int, float)) and c['price'] > 0]
+        if len(prices) >= 3:
+            item['median_ask'] = median(prices)
+            item['comparison_count'] = len(prices)
     result,elapsed,usage = infer(SYSTEM,items)
+    source = {str(i['id']): i for i in items}
     valid={str(i['id']) for i in items}
     records=result.get('reviews',[])
     if not isinstance(records,list) or len(records)!=len(valid):
@@ -91,6 +101,14 @@ def review(items):
             raise ValueError('Invalid AI decision')
         if not isinstance(r.get('reason'),str) or not isinstance(r.get('risks'),list):
             raise ValueError('Invalid AI explanation')
+        item = source[r['id']]
+        baseline = item.get('median_ask')
+        if (r['decision'] != 'pass' and item.get('comparison_count', 0) >= 3
+                and isinstance(baseline, (int, float)) and baseline > 0
+                and item.get('price', 0) > baseline):
+            r.update(decision='pass', score=0,
+                     reason=f"Price check: EUR{item['price']:.2f} exceeds the supplied median asking price EUR{baseline:.2f}; skipped conservatively.")
+            r['risks'].append('Asking prices are unverified; this is not a sold-value estimate.')
     return records,elapsed,usage
 
 if __name__=='__main__':
