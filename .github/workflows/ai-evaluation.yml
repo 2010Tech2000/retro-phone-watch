@@ -9,19 +9,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Download open model
-        run: |
-          mkdir -p .models
-          curl --fail --location --retry 2 --max-time 300 https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf -o .models/reviewer.gguf
+      - uses: actions/cache@v4
+        with:
+          path: .models
+          key: qwen3-8b-q4km-7c41481
       - name: Start CPU inference
-        run: |
-          docker run -d --name reviewer --cpus=4 --memory=10g -p 127.0.0.1:8080:8080 -v "$PWD/.models:/models:ro" ghcr.io/ggml-org/llama.cpp:server -m /models/reviewer.gguf --alias retro-reviewer --host 0.0.0.0 --port 8080 -c 8192 -t 4 --parallel 1 --jinja --chat-template-kwargs '{"enable_thinking":false}'
-          for attempt in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8080/health; then exit 0; fi
-            sleep 2
-          done
-          docker logs reviewer
-          exit 1
+        run: bash start_ai.sh
       - name: Evaluate known listing cases
         run: python ai_review.py
       - name: Runtime diagnostics
