@@ -1,0 +1,56 @@
+name: Retro phone watch
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Test search access without posting to Discord
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: retro-phone-watch
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test parser and filters
+        run: python -m unittest -v
+      - name: Restore previous state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          mkdir -p data
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=retro-phone-state&per_page=10" --jq '[.artifacts[] | select(.expired == false)][0].id // empty')
+          if [ -n "$id" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > /tmp/retro-state.zip
+            unzip -o /tmp/retro-state.zip -d data
+          fi
+      - name: Check listings and deliver alerts
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            python watch.py --dry-run
+          else
+            python watch.py
+          fi
+      - name: Preserve delivery state
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: retro-phone-state
+          path: data/state.json
+          retention-days: 7
+          if-no-files-found: ignore
