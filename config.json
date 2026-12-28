@@ -8,7 +8,10 @@
     "Samsung SGH",
     "HTC",
     "Windows Phone",
-    "Motorola Razr"
+    "Motorola Razr",
+    "Siemens",
+    "Palm",
+    "BlackBerry"
   ],
   "exclude_title": [
     "etui",

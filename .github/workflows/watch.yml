@@ -17,7 +17,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,15 +36,21 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > /tmp/retro-state.zip
             unzip -o /tmp/retro-state.zip -d data
           fi
+      - uses: actions/cache@v4
+        with:
+          path: .models
+          key: qwen3-8b-q4km-7c41481
+      - name: Start actual AI reviewer
+        run: bash start_ai.sh
       - name: Check listings and deliver alerts
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then
-            python watch.py --dry-run
+            python -u ai_watch.py --dry-run
           else
-            python watch.py
+            python -u ai_watch.py
           fi
       - name: Preserve delivery state
         if: always()
@@ -54,3 +60,6 @@ jobs:
           path: data/state.json
           retention-days: 7
           if-no-files-found: ignore
+      - name: AI runtime diagnostics
+        if: failure()
+        run: docker logs --tail 30 reviewer || true

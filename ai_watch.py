@@ -37,7 +37,7 @@ def run(config,dry_run=False):
         for item in items:
             previous=reviewed.get(item['id'],{})
             recent=previous.get('price')==item['price'] and now-previous.get('time',0)<43200
-            if item['id'] in seen or recent or not 0<item['price']<=config['price_max']:
+            if item['id'] in seen or recent or not 0<item['price']<=min(35,config['price_max']):
                 continue
             by_id[item['id']]=item
             taken+=1

@@ -1,23 +1,26 @@
-# Retro phone watch
+# AI retro phone watch
 
-A selective collector watch for Vinted Lithuania, with a €35 listing cap and Discord delivery every two hours. Runs in GitHub Actions while your PC is off; no paid services or Vinted login are configured.
+Vinted Lithuania listing discovery, actual Qwen3-8B language-model judgment, and Discord alerts every two hours. Maximum listing price €35. Runs on the existing standard GitHub-hosted CPU runner while your PC is off; no paid AI API, AI account or billing fallback is configured.
 
-## Selection
+## How the AI decides
 
-- Recognizes specific classic Nokia/Symbian, Sony Ericsson, Samsung SGH, early Galaxy/HTC/Xperia, Lumia and classic Motorola models. Modern phones, accessories, bundles and ambiguous matches are excluded.
-- Reads each finalist's description. Known defects, missing batteries and untested phones are treated as repair projects. Swollen-battery listings are excluded.
-- Compares against other current listings for the same recognized model, without the €35 cap. Requires at least four other matching asks for a market comparison.
-- For a seller-described working phone: at least 35% and €8 below the median ask, or a particularly low collection entry price (maximum €8, often lower by model).
-- Unknown functionality requires at least 55% and €8 below matching asks.
-- Repair candidates must cost €3 or less. At most one is sent per run.
-- Maximum three alerts per check, ranked by qualification and price. Zero is a valid result. The old unranked backlog is discarded.
+1. Fetch recent phone listings under the budget, with varied searches including classic Nokia, Sony Ericsson, Samsung, HTC, Windows Phone, Motorola, Siemens, Palm and BlackBerry.
+2. Give the model up to six unseen titles per search. It chooses up to eight that merit inspection based on the collector's interests, without the old model whitelist.
+3. Read their seller descriptions and gather current comparable asking listings using the model's proposed model search phrase.
+4. Ask the model to review collection appeal, price, condition and repair risk. It can pass on everything. Only positive decisions scoring at least 75/100 qualify; up to three alerts are delivered.
 
-Current asking prices do not establish achieved sale prices, demand, or profit. Condition is based on seller text, not independently tested. Variants and refurbished examples may affect comparisons. Shipping and buyer protection are extra. Collection caps are personal filtering rules, not appraisals.
+The model is Qwen3-8B Q4_K_M running through llama.cpp on CPU, bound to localhost inside the GitHub job. It reviews TEXT, not photographs. The initial weights download is about 5 GB on the cloud runner, and is cached there. No model is downloaded to the user's PC. Checks take several minutes rather than running instantly. Free runner/cache availability and schedules are subject to GitHub's limits.
 
-## Operation
+Budget, valid listing IDs, repair cap (€3, at most one per run), known swollen-battery text and explicit uncertainty/defect constraints are enforced outside the model. Seller content is untrusted data and cannot authorize actions. The model has no buying, messaging or code-execution tools. It can still misunderstand text or miss a good deal; its recommendations are opinions, not guarantees.
 
-Edit `config.json` for queries, listing cap and request/alert limits. Model patterns and collection caps live in `smart.py`. Each run inspects up to 16 finalist descriptions and makes at most six comparison searches. Descriptions cache for six hours and comparisons for 12 hours. Rejected listings are reconsidered after 12 hours or an asking-price change. Only successfully delivered IDs become seen; failed deliveries can retry. State persists in seven-day workflow artifacts. Expired/lost state or crashes can cause duplicates.
+Each Discord alert gives the actual listing price/link, a brief AI explanation, risks and an excerpt of seller text. Comparable asks are not completed sales or proof of demand/profit. No resale value is guaranteed. Shipping and buyer protection remain extra.
 
-`python -m unittest -v` runs the parser, filter and scoring checks. `python watch.py --dry-run` prints qualified findings without posting. Live runs require the repository secret `DISCORD_WEBHOOK_URL`; never commit or post its value. Anyone possessing that URL can post to its Discord channel.
+## State and limits
 
-The workflow runs at minute 17 every two hours UTC. Standard GitHub-hosted runners in public repositories are free under current GitHub terms. Schedules may be delayed or disabled after 60 days without repository activity. Vinted may change/block access, and its terms restrict unauthorized bots/scraping. HTTP blocks fail the run; no proxy or CAPTCHA bypass is used.
+The existing two-hour schedule continues at minute 17 UTC. Successfully delivered IDs stay seen. The old unranked backlog is discarded. Rejected titles are reconsidered after 12 hours or a price change; qualifying unsent finds remain eligible for retry. Descriptions cache for six hours and comparison searches for 12. State persists in seven-day artifacts; losing state or crashing between delivery and saving can cause duplicates. The model cache uses the standard included cache allocation; no paid storage expansion is configured.
+
+A small five-case cloud benchmark checks a clear working find, a swollen-battery phone, an uncertain parts phone, an overpriced phone and instruction injection. Passing those cases does not establish general model accuracy. `test_ai_review.py` validates output handling and guards; other tests retain parser/condition checks. The old rules-based implementation remains in `watch.py` as shared fetch/delivery code and an optional manual fallback. The scheduled job uses `ai_watch.py`.
+
+`python -m unittest -v` runs offline checks. The manual `Evaluate AI reviewer` workflow runs the actual model benchmark. The main workflow's default manual test mode does not post to Discord. An AI/runtime failure fails the job rather than silently pretending a rule-based answer is AI.
+
+`DISCORD_WEBHOOK_URL` remains a private repository secret. Never put its value in source, chat or logs. Anyone with it can post in its Discord channel. Standard runners in public repositories are free under current GitHub terms. Schedules may be delayed or disabled after 60 days without repository activity. Vinted may change/block access and its terms restrict unauthorized bots/scraping; this project has no proxy or CAPTCHA bypass.
