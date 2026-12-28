@@ -1,6 +1,28 @@
 {
   "price_max": 35,
-  "max_alerts_per_run": 15,
-  "queries": ["Nokia", "Sony Ericsson", "Samsung Galaxy S", "Samsung SGH", "HTC", "Windows Phone", "Motorola Razr"],
-  "exclude_title": ["etui", "case for", "dėklas", "deklas", "screen protector", "apsaugin", "baterija", "battery for", "instrukcja", "dummy", "demonstracin"]
+  "max_alerts_per_run": 3,
+  "queries": [
+    "Nokia",
+    "Sony Ericsson",
+    "Samsung Galaxy S",
+    "Samsung SGH",
+    "HTC",
+    "Windows Phone",
+    "Motorola Razr"
+  ],
+  "exclude_title": [
+    "etui",
+    "case for",
+    "dÄ—klas",
+    "deklas",
+    "screen protector",
+    "apsaugin",
+    "baterija",
+    "battery for",
+    "instrukcja",
+    "dummy",
+    "demonstracin"
+  ],
+  "max_descriptions_per_run": 16,
+  "max_comparisons_per_run": 6
 }
